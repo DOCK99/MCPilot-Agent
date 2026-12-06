@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+import {listTasks,runDiagnostic} from './diagnostics.mjs';
+test('fixed tasks',()=>assert.deepEqual(listTasks(),['kernel','uptime','disk-root','memory']));
+test('unknown task',async()=>assert.deepEqual(await runDiagnostic('unknown'),{ok:false,error:'unknown_task'}));
+test('reject unsupported input',async()=>{for(const input of ['kernel --help','constructor',null,{},[]])assert.deepEqual(await runDiagnostic(input),{ok:false,error:'unknown_task'});});
+for(const task of listTasks())test(task,async()=>{const r=await runDiagnostic(task);assert.equal(r.ok,true);assert.equal(r.exitCode,0);assert.ok(r.stdout.length>0);assert.ok(r.outputBytes<=16384);});
+test('CLI extra args',()=>assert.equal(spawnSync(process.execPath,['cli.mjs','kernel','extra'],{cwd:new URL('.',import.meta.url)}).status,2));
+test('CLI list',()=>assert.deepEqual(JSON.parse(spawnSync(process.execPath,['cli.mjs','--list'],{cwd:new URL('.',import.meta.url),encoding:'utf8'}).stdout),listTasks()));
